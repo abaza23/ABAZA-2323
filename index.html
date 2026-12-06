@@ -2680,7 +2680,7 @@ function renderInvoice() {
           <label style="cursor:pointer" onclick="clearInvoiceNow()">🧹 مسح الفاتورة</label>
           <label style="cursor:pointer" onclick="openFbLogin()">🔐 حساب Firebase: ${fbAuthLabel()}</label>
           <label style="cursor:pointer" onclick="toggleFbSync()">☁️ مزامنة الفواتير مع Firebase: ${fbEnabled() ? 'مفعلة' : 'متوقفة'}</label>
-          <label style="cursor:pointer" onclick="openJoinRequests()">👥 طلبات الموظفين</label>
+          <label style="cursor:pointer" onclick="openStaff()">👥 الموظفين وإضافة موظف</label>
           <label style="cursor:pointer" onclick="sendLockedCopy()">📤 إرسال نسخة مقفولة</label>
           <label style="cursor:pointer" onclick="fbSyncInvoices(true)">⬆ رفع الفواتير الآن${(window.ABAZA_FB && window.ABAZA_FB.lastSync) ? ' (' + window.ABAZA_FB.lastSync + ')' : ''}</label>
           <label style="cursor:pointer" onclick="openSecurityModal()">🛡️ الأمان والأرقام السرية</label>
@@ -9097,6 +9097,8 @@ function start(){const m=LS.getItem(META);if(!m){run()}else if(!okCrypto){docume
 }
 // معاينة محلية: تجاوز بوابة الترخيص القديمة فقط، مع الإبقاء على تسجيل الدخول والتشفير المحلي.
 const ABZ_EMP=true/*EMP_FLAG*/;
+function abzUser(s){s=String(s||'').normalize('NFC').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0640\s]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');return /^[a-z0-9]+$/.test(s)?s:'u'+Array.from(new TextEncoder().encode(s),b=>b.toString(16).padStart(2,'0')).join('')}
+function abzPin(p){return String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
 function empGate(){
 [...document.body.children].forEach(e=>{if(e.tagName!=='SCRIPT')e.style.display='none'});
 const ov=document.createElement('div');ov.id='empGate';ov.style.cssText='position:fixed;inset:0;z-index:100002;background:#241c1c;color:#f4efe6;display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif;direction:rtl;overflow:auto';document.body.appendChild(ov);
@@ -9106,22 +9108,18 @@ const box=x=>{ov.innerHTML='<div style="width:100%;max-width:340px;text-align:ce
 const msg=t=>{const m=document.getElementById('eM');if(m)m.textContent=t};
 const val=i=>(document.getElementById(i)||{}).value||'';
 const dev=()=>{let d=localStorage.getItem('abz_emp_dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');localStorage.setItem('abz_emp_dev',d)}return d};
-const CFG={  apiKey: "AIzaSyAKo6qpo9k3ktwBkDWMktH1lIj49PwoBzo",  authDomain: "abaza23-78113.firebaseapp.com",  projectId: "abaza23-78113",  storageBucket: "abaza23-78113.firebasestorage.app",  messagingSenderId: "429076933716",  appId: "1:429076933716:web:19980656c6110af46791c1",  measurementId: "G-769W7YL1TF"};
+const CFG={apiKey:"AIzaSyAKo6qpo9k3ktwBkDWMktH1lIj49PwoBzo",authDomain:"abaza23-78113.firebaseapp.com",projectId:"abaza23-78113",storageBucket:"abaza23-78113.firebasestorage.app",messagingSenderId:"429076933716",appId:"1:429076933716:web:19980656c6110af46791c1",measurementId:"G-769W7YL1TF"};
 let _fb=null;const FBR=async()=>{if(_fb)return _fb;const B='https://www.gstatic.com/firebasejs/10.14.1/';const a=await import(B+'firebase-app.js'),fs=await import(B+'firebase-firestore.js'),au=await import(B+'firebase-auth.js');const app=a.initializeApp(CFG);return _fb={app,fs,au,db:fs.getFirestore(app),auth:au.getAuth(app)}};
-const ERR=e=>{const c=(e&&e.code)||'',ms=String((e&&e.message)||'');return /invalid-credential|wrong-password|user-not-found/.test(c)?'البريد أو كلمة المرور غير صحيحة':/email-already/.test(c)?'هذا البريد مسجل من قبل — استخدم «دخول»':/weak-password/.test(c)?'كلمة المرور ضعيفة (6 أحرف على الأقل)':/network-request/.test(c)?'تعذر الاتصال بخدمة Firebase — جرّب شبكة أخرى':/fetch|import|module/i.test(ms)?'تعذر تحميل Firebase — تأكد من الإنترنت وأن الصفحة مفتوحة بـ https':'تعذر التنفيذ ('+(c||ms.slice(0,40)||'خطأ')+')'};
-function form(mode){const j=mode==='join';box('<div><button style="'+LS2+(j?'':';color:#e6c995;font-weight:700')+'" onclick="__emp.f(\'login\')">دخول</button><button style="'+LS2+(j?';color:#e6c995;font-weight:700':'')+'" onclick="__emp.f(\'join\')">طلب انضمام</button></div>'+(j?'<input id="eN" placeholder="الاسم بالكامل" style="'+IS+'"><input id="eT" type="tel" placeholder="رقم الموبايل" style="'+IS+'">':'')+'<input id="eE" type="email" dir="ltr" placeholder="البريد الإلكتروني" style="'+IS+'"><input id="eP" type="password" dir="ltr" placeholder="كلمة المرور" style="'+IS+'"><button style="'+BS+'" onclick="__emp.'+(j?'join':'login')+'()">'+(j?'إرسال الطلب':'دخول')+'</button>')}
-async function after(F,u){let m=null;try{const s=await F.fs.getDoc(F.fs.doc(F.db,'members',u.uid));m=s.exists()?s.data():null}catch(e){}
-const out='<button style="'+LS2+'" onclick="__emp.out()">تسجيل خروج</button>';
+const ERR=e=>{const c=(e&&e.code)||'',ms=String((e&&e.message)||'');return /invalid-credential|wrong-password|user-not-found/.test(c)?'اسم الدخول أو الرقم السري غير صحيح':/email-already/.test(c)?'هذا البريد مسجل من قبل — استخدم «دخول»':/weak-password/.test(c)?'كلمة المرور ضعيفة (6 أحرف على الأقل)':/network-request/.test(c)?'تعذر الاتصال بخدمة Firebase — جرّب شبكة أخرى':/fetch|import|module/i.test(ms)?'تعذر تحميل Firebase — تأكد من الإنترنت وأن الصفحة مفتوحة بـ https':'تعذر التنفيذ ('+(c||ms.slice(0,40)||'خطأ')+')'};
+function form(){box('<input id="eE" dir="ltr" placeholder="اسم الدخول" autocomplete="username" style="'+IS+'"><input id="eP" type="password" inputmode="numeric" dir="ltr" placeholder="الرقم السري" autocomplete="current-password" style="'+IS+'"><button style="'+BS+'" onclick="__emp.login()">دخول</button><div style="font-size:11px;color:#cbbba2">اسم الدخول والرقم السري يعطيهم لك المدير</div>')}
+async function after(F,u){let m=null;try{const s=await F.fs.getDoc(F.fs.doc(F.db,'members',u.uid));m=s.exists()?s.data():null}catch(x){}
 if(m&&m.status==='approved')return portal(F,u,m);
-if(m&&m.status==='rejected')return box('<div style="font-size:18px;margin:10px 0">تم رفض الطلب</div>'+out);
-box('<div style="font-size:18px;margin:10px 0">⏳ طلبك بانتظار اعتماد المدير</div><div style="font-size:12px;color:#cbbba2">كود جهازك: <b dir="ltr">'+dev()+'</b></div><button style="'+BS+'" onclick="__emp.re()">تحديث الحالة</button>'+out)}
+box('<div style="font-size:17px;margin:10px 0">حسابك غير مفعّل</div><div style="font-size:12px;color:#cbbba2">كلّم المدير ليفعّله</div><button style="'+LS2+'" onclick="__emp.out()">رجوع</button>')}
 async function portal(F,u,m){const perms=m.perms||[],can=perms.indexOf('invoice_create')>=0;let rows='';
 try{const q=F.fs.query(F.fs.collection(F.db,'companies','abaza','invoices'),F.fs.where('uid','==',u.uid));const s=await F.fs.getDocs(q);s.forEach(d=>{const x=d.data();if(!x.deleted)rows+='<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #4a3a3a;font-size:13px"><span>'+h(x.party)+'</span><b>'+h(x.total)+'</b></div>'})}catch(e){rows='<div style="color:#ffb4a8;font-size:12px">لا تملك صلاحية عرض الفواتير</div>'}
 box('<div style="font-size:14px;margin:6px 0">أهلًا '+h(m.name||'')+' — '+h(m.role||'موظف')+'</div>'+(can?'<input id="iP" placeholder="اسم العميل" style="'+IS+'"><input id="iT" type="number" inputmode="decimal" placeholder="إجمالي الفاتورة" style="'+IS+'"><input id="iD" type="number" inputmode="decimal" placeholder="المدفوع" style="'+IS+'"><button style="'+BS+'" onclick="__emp.inv()">حفظ الفاتورة</button>':'<div style="font-size:12px;color:#cbbba2">حسابك بدون صلاحية إنشاء فواتير</div>')+'<div style="text-align:right;margin-top:10px;font-size:12px;color:#cbbba2">فواتيرك</div>'+rows+'<button style="'+LS2+'" onclick="__emp.out()">تسجيل خروج</button>')}
-window.__emp={f:form,
-async login(){try{const F=await FBR();msg('جاري الدخول…');const c=await F.au.signInWithEmailAndPassword(F.auth,val('eE').trim(),val('eP'));await after(F,c.user)}catch(e){msg(ERR(e))}},
-async join(){const n=val('eN').trim(),t=val('eT').trim(),em=val('eE').trim(),pw=val('eP');if(!n||!em||pw.length<6){msg('اكتب الاسم والبريد وكلمة مرور 6 أحرف فأكثر');return}
-try{const F=await FBR();msg('جاري الإرسال…');const c=await F.au.createUserWithEmailAndPassword(F.auth,em,pw);await F.fs.setDoc(F.fs.doc(F.db,'pendingRequests',c.user.uid),{uid:c.user.uid,name:n.slice(0,60),phone:t.slice(0,20),device:dev(),status:'pending',createdAt:Date.now()});await after(F,c.user)}catch(e){msg(ERR(e))}},
+window.__emp={
+async login(){try{const F=await FBR();msg('جاري الدخول…');const c=await F.au.signInWithEmailAndPassword(F.auth,abzUser(val('eE'))+'@staff.abaza23.app',abzPin(val('eP')));await after(F,c.user)}catch(e){msg(ERR(e))}},
 async re(){try{const F=await FBR();await after(F,F.auth.currentUser)}catch(e){msg(ERR(e))}},
 async inv(){const p=val('iP').trim(),t=+val('iT')||0,d=+val('iD')||0;if(!p||t<=0){msg('اكتب اسم العميل والإجمالي');return}
 try{const F=await FBR(),u=F.auth.currentUser,no='E'+dev()+Date.now().toString(36);await F.fs.setDoc(F.fs.doc(F.db,'companies','abaza','invoices','emp_'+no),{no,ty:'emp',party:p.slice(0,80),total:t,paid:d,date:new Date().toISOString().slice(0,10),deleted:false,json:'{}',device:dev(),uid:u.uid,updatedAt:Date.now()});const s=await F.fs.getDoc(F.fs.doc(F.db,'members',u.uid));await portal(F,u,s.data())}catch(e){msg(ERR(e))}},
@@ -9135,8 +9133,21 @@ if(ABZ_EMP){empGate()}else start();
 <script>
 /* ===== المدير: مراجعة طلبات الموظفين + إرسال نسخة مقفولة ===== */
 (function(){
+const CFG2={apiKey:"AIzaSyAKo6qpo9k3ktwBkDWMktH1lIj49PwoBzo",authDomain:"abaza23-78113.firebaseapp.com",projectId:"abaza23-78113",storageBucket:"abaza23-78113.firebasestorage.app",messagingSenderId:"429076933716",appId:"1:429076933716:web:19980656c6110af46791c1",measurementId:"G-769W7YL1TF"};
 const ROLES2={sales:['موظف مبيعات',['invoice_create']],view:['بدون صلاحيات (عرض حالة فقط)',[]]};
 async function FB2(){const F=window.ABAZA_FB;if(!F||!F.db||!F.fs){toast('Firebase غير جاهز — يلزم إنترنت','err');return null}if(!F.user){toast('سجّل دخول حساب المدير في Firebase أولًا','err');return null}return F}
+function abzUser(s){s=String(s||'').normalize('NFC').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0640\s]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');return /^[a-z0-9]+$/.test(s)?s:'u'+Array.from(new TextEncoder().encode(s),b=>b.toString(16).padStart(2,'0')).join('')}
+function abzPin(p){return String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+window.openStaff=async function(){const F=await FB2();if(!F)return;let rows='';
+try{const s=await F.fs.getDocs(F.fs.collection(F.db,'members'));s.forEach(d=>{const x=d.data();rows+='<div class="row" style="justify-content:space-between"><span>'+XE(x.name||'')+' <small class="sm">('+XE(x.username||'')+') '+(x.status==='approved'?'✓ مفعّل':'موقوف')+'</small></span>'+(x.status==='approved'?'<button class="d mini" onclick="stopStaff(\''+d.id+'\')">إيقاف</button>':'')+'</div>'})}catch(e){rows='<div class="w">لا تملك صلاحية المدير في Firebase. راجع خطوة admins في التعليمات.</div>'}
+const I='width:100%;margin:3px 0';
+openModal('👥 الموظفين','<div class="card"><input id="nsN" placeholder="اسم الموظف" style="'+I+'"><input id="nsU" dir="ltr" placeholder="اسم الدخول (عربي أو إنجليزي، حتى 12 حرف)" style="'+I+'"><input id="nsP" dir="ltr" inputmode="numeric" placeholder="الرقم السري (6 أرقام أو أكثر)" style="'+I+'"><select id="nsR" style="'+I+'">'+Object.keys(ROLES2).map(k=>'<option value="'+k+'">'+ROLES2[k][0]+'</option>').join('')+'</select><button class="ok" onclick="addStaff()">➕ إضافة موظف</button></div>'+(rows||'<div class="sm">لا يوجد موظفون بعد</div>'),'<button class="s mini" onclick="closeModal()">إغلاق</button>')};
+window.addStaff=async function(){const F=await FB2();if(!F)return;const g=i=>document.getElementById(i).value,n=g('nsN').trim(),u0=g('nsU').trim(),u=abzUser(u0),p=abzPin(g('nsP')),r=ROLES2[g('nsR')]||ROLES2.view;
+if(!n||u0.length<2||u0.length>12||!/^[\p{L}\p{N}\s]+$/u.test(u0)||p.length<6){toast('اكتب الاسم، واسم دخول من 2 إلى 12 حرفًا، ورقم سري 6 أرقام أو أكثر','err');return}
+try{const B='https://www.gstatic.com/firebasejs/10.14.1/',A=await import(B+'firebase-app.js'),Au=await import(B+'firebase-auth.js'),sec=A.initializeApp(CFG2,'s'+Date.now()),a2=Au.getAuth(sec);
+const c=await Au.createUserWithEmailAndPassword(a2,u+'@staff.abaza23.app',p);await Au.signOut(a2);
+await F.fs.setDoc(F.fs.doc(F.db,'members',c.user.uid),{status:'approved',name:n,username:u0,role:r[0],perms:r[1],device:'',decidedAt:Date.now()});toast('تمت إضافة الموظف','ok');openStaff()}catch(e){toast(/email-already/.test((e&&e.code)||'')?'اسم الدخول مستخدم، اختر اسمًا آخر':'تعذرت الإضافة: '+((e&&e.code)||''),'err')}};
+window.stopStaff=async function(id){const F=await FB2();if(!F||!confirm('إيقاف هذا الموظف؟'))return;try{await F.fs.setDoc(F.fs.doc(F.db,'members',id),{status:'stopped',perms:[]},{merge:true});toast('تم الإيقاف','ok');openStaff()}catch(e){toast('تعذر الإيقاف','err')}};
 window.openJoinRequests=async function(){const F=await FB2();if(!F)return;let html='',n=0;
 try{const s=await F.fs.getDocs(F.fs.collection(F.db,'pendingRequests'));s.forEach(d=>{const x=d.data();n++;html+='<div class="card" style="text-align:right"><b>'+XE(x.name)+'</b> <span class="sm">'+XE(x.phone||'')+'</span><div class="hint">كود الجهاز: <span dir="ltr">'+XE(x.device||'')+'</span></div><select id="jr_'+d.id+'" style="width:100%;margin:4px 0">'+Object.keys(ROLES2).map(k=>'<option value="'+k+'">'+ROLES2[k][0]+'</option>').join('')+'</select><div class="row"><button class="ok mini" onclick="joinDecide(\''+d.id+'\',true)">قبول</button><button class="d mini" onclick="joinDecide(\''+d.id+'\',false)">رفض</button></div></div>'})}
 catch(e){html='<div class="w">لا تملك صلاحية المدير في قواعد Firestore ('+XE((e&&e.code)||'')+'). راجع خطوة «إضافة المدير» في التعليمات.</div>'}
